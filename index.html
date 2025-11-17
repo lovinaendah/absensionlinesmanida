@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Absensi Online SMAN 1 Dramaga</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Tambahkan Supabase Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #ffffff, #fff5f7);
+            color: #374151;
+        }
+        .accent-gradient-text {
+            background: linear-gradient(135deg, #ff85a1, #f1a7f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .accent-gradient-bg {
+            background: linear-gradient(135deg, #ff85a1, #f1a7f1);
+        }
+        .glass-card {
+            background: #ffffff;
+            border: 1px solid #fce7f3;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.07), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #ff85a1, #f1a7f1);
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px 0 rgba(255, 133, 161, 0.4);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(255, 133, 161, 0.6);
+        }
+        .btn-status {
+            color: white;
+            font-weight: bold;
+            padding: 0.75rem 1.25rem;
+            border-radius: 0.5rem;
+            font-size: 1.125rem; /* text-lg */
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        .btn-status:hover {
+            transform: translateY(-2px);
+        }
+        .hide {
+            display: none;
+        }
+        #qrcode {
+            cursor: pointer;
+            padding: 1rem;
+            background: white;
+            border: 1px solid #fce7f3;
+            border-radius: 1rem;
+        }
+        #qrcode:hover {
+            transform: scale(1.02);
+            transition: transform 0.2s ease-in-out;
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex items-center justify-center p-4">
+
+    <div id="app-container" class="w-full max-w-7xl mx-auto">
+
+        <!-- Initial Role Selection Page -->
+        <div id="role-selection-page" class="text-center">
+            <h1 class="text-5xl md:text-6xl font-bold mb-4"><span class="accent-gradient-text">Absen Online</span> SMAN 1 Dramaga</h1>
+            <p class="text-lg text-gray-600 mb-12">Setiap hari adalah kanvas baru untuk melukis cerita indahmu.</p>
+            <div class="flex flex-col md:flex-row gap-6 justify-center">
+                <button onclick="showLogin('siswa')" class="glass-card p-8 text-center w-full md:w-72 hover:shadow-xl hover:border-pink-200 transition-all duration-300">
+                    <h2 class="text-3xl font-semibold text-gray-800">Login Siswa</h2>
+                    <p class="text-gray-500 mt-2">Masuk untuk mencatat kehadiran Anda.</p>
+                </button>
+                <button onclick="showLogin('guru_absen')" class="glass-card p-8 text-center w-full md:w-72 hover:shadow-xl hover:border-pink-200 transition-all duration-300">
+                    <h2 class="text-3xl font-semibold text-gray-800">Login Guru</h2>
+                    <p class="text-gray-500 mt-2">Guru mencatat kehadiran di sini.</p>
+                </button>
+                <button onclick="showLogin('guru_admin')" class="glass-card p-8 text-center w-full md:w-72 hover:shadow-xl hover:border-pink-200 transition-all duration-300">
+                    <h2 class="text-3xl font-semibold text-gray-800">Login Pengelola</h2>
+                    <p class="text-gray-500 mt-2">Untuk Guru Mapel pengelola absensi.</p>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Login Page -->
+        <div id="login-page" class="hide w-full max-w-md mx-auto">
+             <button onclick="showRoleSelection()" class="mb-4 text-sm text-gray-500 hover:text-pink-600">&larr; Kembali</button>
+            <div id="login-card" class="glass-card p-8">
+                <h2 class="text-3xl font-bold text-center mb-6">Login <span id="login-role" class="accent-gradient-text"></span></h2>
+                
+                <!-- Guru Admin Login Form -->
+                <form id="guru-admin-login-form" class="hide space-y-4">
+                    <div>
+                        <label for="guru-admin-nama" class="block mb-2 text-sm font-medium text-gray-700">Nama Lengkap Guru Mapel</label>
+                        <input type="text" id="guru-admin-nama" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5" placeholder="Ketik nama lengkap Anda" required>
+                    </div>
+                    <div>
+                        <label for="guru-admin-mapel" class="block mb-2 text-sm font-medium text-gray-700">Mata Pelajaran</label>
+                        <select id="guru-admin-mapel" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5">
+                            <!-- Options will be populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="guru-admin-password" class="block mb-2 text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="guru-admin-password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5" placeholder="Masukkan password" required>
+                    </div>
+                    <button type="submit" class="w-full btn-primary text-white font-bold py-2.5 px-5 rounded-lg">Masuk</button>
+                </form>
+
+                <!-- Guru Absen Form -->
+                <form id="guru-absen-login-form" class="hide space-y-4">
+                    <div>
+                        <label for="guru-absen-nama" class="block mb-2 text-sm font-medium text-gray-700">Nama Lengkap Guru</label>
+                        <input type="text" id="guru-absen-nama" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5" placeholder="Ketik nama lengkap Anda" required>
+                    </div>
+                     <div>
+                        <label for="guru-absen-mapel" class="block mb-2 text-sm font-medium text-gray-700">Mata Pelajaran</label>
+                        <select id="guru-absen-mapel" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5">
+                            <!-- Options will be populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="guru-absen-password" class="block mb-2 text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="guru-absen-password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5" placeholder="Masukkan password" required>
+                    </div>
+                    <button type="submit" class="w-full btn-primary text-white font-bold py-2.5 px-5 rounded-lg">Login & Absen</button>
+                </form>
+
+                <!-- Siswa Login Form -->
+                <form id="siswa-login-form" class="hide space-y-4">
+                     <div>
+                        <label for="siswa-kelas" class="block mb-2 text-sm font-medium text-gray-700">Pilih Kelas</label>
+                        <select id="siswa-kelas" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5">
+                            <!-- Options will be populated by JS -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="siswa-nama-input" class="block mb-2 text-sm font-medium text-gray-700">Nama Lengkap</label>
+                        <input type="text" id="siswa-nama-input" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5" placeholder="Ketik nama lengkap Anda" required>
+                    </div>
+                    <div>
+                        <label for="siswa-password" class="block mb-2 text-sm font-medium text-gray-700">Password</label>
+                        <input type="password" id="siswa-password" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5" placeholder="Masukkan password" required>
+                    </div>
+                    <button type="submit" class="w-full btn-primary text-white font-bold py-2.5 px-5 rounded-lg">Masuk</button>
+                </form>
+                <p id="login-error" class="text-red-500 text-center mt-4"></p>
+            </div>
+             <div id="absen-success-message" class="hide glass-card p-8 text-center">
+                <p class="text-2xl font-semibold text-green-500">Anda sudah berhasil absen hari ini!</p>
+                <p class="text-gray-600 mt-2">Terima kasih.</p>
+                <button onclick="showRoleSelection()" class="mt-6 w-full btn-primary text-white font-bold py-2.5 px-5 rounded-lg">Kembali ke Halaman Utama</button>
+            </div>
+        </div>
+
+        <!-- Guru Dashboard -->
+        <div id="guru-dashboard" class="hide">
+            <div class="flex justify-between items-center mb-8">
+                <h1 class="text-4xl font-bold">Dashboard <span class="accent-gradient-text">Pengelola</span></h1>
+                <button onclick="logout()" class="text-gray-500 hover:text-pink-600 transition">Logout</button>
+            </div>
+            
+            <!-- Attendance Summary -->
+            <div class="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-center">
+                <div class="glass-card p-4">
+                    <p class="text-sm text-gray-500">Hadir</p>
+                    <p id="summary-hadir" class="text-3xl font-bold">0</p>
+                </div>
+                <div class="glass-card p-4">
+                    <p class="text-sm text-gray-500">Terlambat</p>
+                    <p id="summary-terlambat" class="text-3xl font-bold">0</p>
+                </div>
+                <div class="glass-card p-4">
+                    <p class="text-sm text-gray-500">Ijin</p>
+                    <p id="summary-ijin" class="text-3xl font-bold">0</p>
+                </div>
+                <div class="glass-card p-4">
+                    <p class="text-sm text-gray-500">Sakit</p>
+                    <p id="summary-sakit" class="text-3xl font-bold">0</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Generate QR Section -->
+                <div class="glass-card p-6 col-span-1 lg:col-span-1 flex flex-col items-center text-center">
+                    <h2 class="text-2xl font-semibold mb-4">Sesi Absensi Siswa</h2>
+                    <p class="text-gray-500 mb-4">Buat QR Code agar siswa dapat melakukan absensi hari ini.</p>
+                    <div id="qrcode-container" class="mb-4"></div>
+                     <button id="generate-qr-btn" onclick="generateQRCode()" class="w-full btn-primary text-white font-bold py-2.5 px-5 rounded-lg mt-auto">Buat QR Code Hari Ini</button>
+                     <p class="text-sm mt-2 text-gray-500">Klik QR Code untuk melihat detail sesi.</p>
+                </div>
+                
+                <!-- Attendance Report Section -->
+                <div class="glass-card p-6 col-span-1 lg:col-span-2">
+                    <h2 class="text-2xl font-semibold mb-4">Laporan Kehadiran</h2>
+                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 items-end">
+                        <div>
+                             <label for="laporan-tanggal-filter" class="text-sm block mb-1">Tanggal</label>
+                             <input type="date" id="laporan-tanggal-filter" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5">
+                        </div>
+                        <div>
+                            <label for="laporan-peran-filter" class="text-sm block mb-1">Peran</label>
+                            <select id="laporan-peran-filter" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5">
+                                <option value="semua">Semua</option>
+                                <option value="siswa">Siswa</option>
+                                <option value="guru">Guru</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="laporan-kelas-filter" class="text-sm block mb-1">Kelas (Siswa)</label>
+                            <select id="laporan-kelas-filter" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5">
+                                <!-- Options populated by JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label for="laporan-status-filter" class="text-sm block mb-1">Status</label>
+                            <select id="laporan-status-filter" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-pink-500 focus:border-pink-500 block w-full p-2.5">
+                                <option value="semua">Semua Status</option>
+                                <option value="Hadir">Hadir</option>
+                                <option value="Terlambat">Terlambat</option>
+                                <option value="Ijin">Ijin</option>
+                                <option value="Sakit">Sakit</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="overflow-auto max-h-96">
+                        <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-pink-700 uppercase bg-pink-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Nama</th>
+                                    <th scope="col" class="px-6 py-3">Keterangan</th>
+                                    <th scope="col" class="px-6 py-3">Mapel</th>
+                                    <th scope="col" class="px-6 py-3">Waktu</th>
+                                    <th scope="col" class="px-6 py-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-report-table">
+                                <!-- Data populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Siswa Dashboard -->
+        <div id="siswa-dashboard" class="hide text-center">
+            <div class="w-full max-w-lg mx-auto">
+                 <div class="flex justify-between items-center mb-8">
+                    <div></div>
+                    <h1 id="welcome-siswa" class="text-4xl font-bold"></h1>
+                    <button onclick="logout()" class="text-gray-500 hover:text-pink-600 transition">Logout</button>
+                </div>
+
+                <div class="glass-card p-8">
+                    <h2 class="text-2xl font-semibold mb-2">Absensi Hari Ini</h2>
+                    <p class="text-lg text-gray-600 mb-6" id="current-date"></p>
+                    
+                    <div id="absen-card">
+                         <p class="text-gray-500 mb-6">Silakan pilih status kehadiran Anda untuk hari ini.</p>
+                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <button onclick="recordAttendance('Hadir')" class="btn-status bg-green-500 hover:bg-green-600">HADIR</button>
+                            <button onclick="recordAttendance('Ijin')" class="btn-status bg-blue-500 hover:bg-blue-600">IJIN</button>
+                            <button onclick="recordAttendance('Sakit')" class="btn-status bg-red-500 hover:bg-red-600">SAKIT</button>
+                        </div>
+                    </div>
+                   
+                    <div id="absen-success" class="hide">
+                        <p class="text-2xl font-semibold text-green-500">Anda sudah berhasil absen hari ini!</p>
+                        <p class="text-gray-600 mt-2">Terima kasih.</p>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 mt-6">
+                    <h3 class="text-xl font-semibold mb-4">Riwayat Absensi Anda</h3>
+                    <div class="overflow-auto max-h-60">
+                         <table class="w-full text-sm text-left">
+                            <thead class="text-xs text-pink-700 uppercase bg-pink-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Tanggal</th>
+                                    <th scope="col" class="px-6 py-3">Jam</th>
+                                    <th scope="col" class="px-6 py-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="siswa-history-table">
+                                <!-- Data populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal-modal foto dihapus -->
+
+    <script>
+        // --- SUPABASE SETUP ---
+        // Ganti dengan URL dan Anon Key dari project Supabase Anda (lihat file panduan)
+        const SUPABASE_URL = 'https://egblwgirbtfrwfgqfqwi.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnYmx3Z2lyYnRmcndmZ3FmcXdpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI3MzgxMTYsImV4cCI6MjA3ODMxNDExNn0.-PoVGOL7zE2iVnsjwg5SxUw9JJf8qTZsayN3o95LU8Y';
+
+        const { createClient } = supabase;
+        let supabaseClient; 
+        
+        // --- DATABASE ---
+        let db = {
+            absensi: [] // Data akan diisi dari Supabase
+        };
+        const subjects = [
+            "Matematika", "Bahasa Indonesia", "Bahasa Inggris", "Fisika", "Kimia",
+            "Biologi", "Sejarah", "Geografi", "Ekonomi", "Sosiologi",
+            "Pendidikan Jasmani", "Seni Budaya", "Informatika"
+        ];
+        
+        // --- GLOBAL STATE ---
+        let currentUser = null;
+        const today = new Date().toISOString().split('T')[0];
+        // Variabel foto dihapus
+
+        // --- DOM ELEMENTS ---
+        const pages = {
+            roleSelection: document.getElementById('role-selection-page'),
+            login: document.getElementById('login-page'),
+            guruDashboard: document.getElementById('guru-dashboard'),
+            siswaDashboard: document.getElementById('siswa-dashboard')
+        };
+        const loginCard = document.getElementById('login-card');
+        const absenSuccessMessage = document.getElementById('absen-success-message');
+        const loginRole = document.getElementById('login-role');
+        const guruAdminLoginForm = document.getElementById('guru-admin-login-form');
+        const guruAbsenLoginForm = document.getElementById('guru-absen-login-form');
+        const siswaLoginForm = document.getElementById('siswa-login-form');
+        const loginError = document.getElementById('login-error');
+        // Elemen Modal Foto dihapus
+
+
+        // --- PAGE NAVIGATION ---
+        function showPage(pageName) {
+            Object.values(pages).forEach(page => page.classList.add('hide'));
+            if (pages[pageName]) {
+                pages[pageName].classList.remove('hide');
+            }
+        }
+
+        function showLogin(role) {
+            showPage('login');
+            loginError.textContent = '';
+            loginCard.classList.remove('hide');
+            absenSuccessMessage.classList.add('hide');
+
+            guruAdminLoginForm.classList.add('hide');
+            guruAbsenLoginForm.classList.add('hide');
+            siswaLoginForm.classList.add('hide');
+
+            if (role === 'guru_admin') {
+                loginRole.textContent = 'Pengelola';
+                guruAdminLoginForm.classList.remove('hide');
+                populateMapelOptions();
+            } else if (role === 'guru_absen') {
+                loginRole.textContent = 'Login Guru';
+                guruAbsenLoginForm.classList.remove('hide');
+                populateMapelOptions();
+            } else { // siswa
+                loginRole.textContent = 'Siswa';
+                siswaLoginForm.classList.remove('hide');
+                populateKelasOptions();
+            }
+        }
+        
+        function showRoleSelection() {
+            showPage('roleSelection');
+        }
+
+        function logout() {
+            currentUser = null;
+            sessionStorage.removeItem('currentUser');
+            showRoleSelection();
+        }
+
+        // --- DATA POPULATION ---
+        function getUniqueKelas() {
+            const grades = ['X', 'XI', 'XII'];
+            const subClasses = 'ABCDEFGHIJKL'.split('');
+            const classes = [];
+            grades.forEach(grade => {
+                subClasses.forEach(sub => {
+                    classes.push(`${grade}-${sub}`);
+                });
+            });
+            return classes;
+        }
+
+        function populateKelasOptions() {
+            const kelasSelect = document.getElementById('siswa-kelas');
+            const laporanKelasFilter = document.getElementById('laporan-kelas-filter');
+            
+            kelasSelect.innerHTML = '<option value="">Pilih Kelas</option>';
+            laporanKelasFilter.innerHTML = '<option value="semua">Semua Kelas</option>';
+            
+            getUniqueKelas().forEach(kelas => {
+                const option = `<option value="${kelas}">${kelas}</option>`;
+                kelasSelect.innerHTML += option;
+                laporanKelasFilter.innerHTML += option;
+            });
+        }
+        
+        function populateMapelOptions() {
+            const mapelSelect = document.getElementById('guru-absen-mapel');
+            const mapelAdminSelect = document.getElementById('guru-admin-mapel');
+            
+            const populateSelect = (selectEl) => {
+                if (!selectEl) return;
+                selectEl.innerHTML = '<option value="">Pilih Mapel</option>';
+                subjects.forEach(mapel => {
+                    const option = `<option value="${mapel}">${mapel}</option>`;
+                    selectEl.innerHTML += option;
+                });
+            };
+
+            populateSelect(mapelSelect);
+            populateSelect(mapelAdminSelect);
+        }
+        
+        // --- DATA FETCHING ---
+        async function loadAttendanceData() {
+            if (!supabaseClient) {
+                console.error("Supabase client belum siap.");
+                return;
+            }
+            const { data, error } = await supabaseClient.from('absensionline').select('*');
+            if (error) {
+                console.error('Error fetching data:', error);
+                alert('Gagal mengambil data dari database. Pastikan koneksi dan kunci API benar.');
+            } else {
+                db.absensi = data;
+            }
+        }
+
+        // --- LOGIN LOGIC ---
+        guruAdminLoginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!supabaseClient) {
+                alert("Koneksi Supabase belum diatur. Harap masukkan URL dan Key di file index.html.");
+                return;
+            }
+            const nama = document.getElementById('guru-admin-nama').value.trim();
+            const mapel = document.getElementById('guru-admin-mapel').value;
+            const password = document.getElementById('guru-admin-password').value;
+            loginError.textContent = '';
+            if(!nama) {
+                loginError.textContent = 'Nama tidak boleh kosong.';
+                return;
+            }
+            if(!mapel) {
+                loginError.textContent = 'Silakan pilih mata pelajaran.';
+                return;
+            }
+            if (password === 'pengelola123') {
+                currentUser = { role: 'guru_admin', nama: nama, mapel: mapel };
+                sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+                await initGuruDashboard();
+            } else {
+                loginError.textContent = 'Password salah.';
+            }
+        });
+
+        guruAbsenLoginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!supabaseClient) {
+                alert("Koneksi Supabase belum diatur. Harap masukkan URL dan Key di file index.html.");
+                return;
+            }
+            const nama = document.getElementById('guru-absen-nama').value.trim();
+            const mapel = document.getElementById('guru-absen-mapel').value;
+            const password = document.getElementById('guru-absen-password').value;
+            
+            loginError.textContent = '';
+            if (!nama) { loginError.textContent = 'Nama tidak boleh kosong.'; return; }
+            if (!mapel) { loginError.textContent = 'Silakan pilih mata pelajaran.'; return; }
+            
+            if (password === 'guruabsen456') {
+                const guruId = `${nama.replace(/\s+/g, '-').toLowerCase()}`;
+                
+                await loadAttendanceData(); 
+                const hasAttendedToday = db.absensi.some(absen => absen.user_id === guruId && absen.tanggal.startsWith(today));
+                
+                if (hasAttendedToday) {
+                    loginError.textContent = 'Anda sudah absen hari ini.';
+                } else {
+                    const now = new Date();
+                    const isLate = now.getHours() > 7 || (now.getHours() === 7 && now.getMinutes() > 30);
+                    const status = isLate ? 'Terlambat' : 'Hadir';
+
+                    // Modifikasi: Langsung simpan, tidak perlu modal foto
+                    const newAbsen = {
+                        user_id: guruId,
+                        nama: nama,
+                        role: 'guru',
+                        mapel: mapel,
+                        tanggal: now.toISOString(),
+                        status: status,
+                        created_at: now.toISOString()
+                        // foto_bukti dihapus
+                    };
+
+                    const { error } = await supabaseClient.from('absensionline').insert(newAbsen);
+                    
+                    if (error) {
+                        console.error("Error saving teacher attendance:", error);
+                        alert("Gagal menyimpan absensi. Silakan coba lagi. Error: " + error.message);
+                    } else {
+                        // Sukses
+                        loginCard.classList.add('hide');
+                        absenSuccessMessage.classList.remove('hide');
+                    }
+                }
+            } else {
+                loginError.textContent = 'Password salah.';
+            }
+        });
+
+        siswaLoginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!supabaseClient) {
+                alert("Koneksi Supabase belum diatur. Harap masukkan URL dan Key di file index.html.");
+                return;
+            }
+            const kelas = document.getElementById('siswa-kelas').value;
+            const nama = document.getElementById('siswa-nama-input').value.trim();
+            const password = document.getElementById('siswa-password').value;
+            
+            loginError.textContent = '';
+            if (!kelas) { loginError.textContent = 'Silakan pilih kelas Anda.'; return; }
+            if (!nama) { loginError.textContent = 'Silakan masukkan nama lengkap Anda.'; return; }
+            
+            if (password === '123') {
+                currentUser = { 
+                    role: 'siswa', 
+                    id: `${nama.replace(/\s+/g, '-').toLowerCase()}-${kelas}`, 
+                    nama: nama, 
+                    kelas: kelas 
+                };
+                sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+                await initSiswaDashboard();
+            } else {
+                loginError.textContent = 'Password salah.';
+            }
+        });
+
+        // --- GURU DASHBOARD ---
+        async function initGuruDashboard() {
+            showPage('guruDashboard');
+            populateKelasOptions();
+            populateMapelOptions();
+            setupFilters();
+            await loadAttendanceData();
+            renderAttendanceReport();
+        }
+        
+        function setupFilters() {
+            const dateFilter = document.getElementById('laporan-tanggal-filter');
+            dateFilter.value = today; 
+            
+            const filters = ['laporan-tanggal-filter', 'laporan-peran-filter', 'laporan-kelas-filter', 'laporan-status-filter'];
+            filters.forEach(id => {
+                document.getElementById(id).addEventListener('change', renderAttendanceReport);
+            });
+        }
+
+        function renderAttendanceSummary(data) {
+            const summary = { Hadir: 0, Terlambat: 0, Ijin: 0, Sakit: 0 };
+            data.forEach(absen => {
+                if (absen.status in summary) {
+                    summary[absen.status]++;
+                }
+            });
+            document.getElementById('summary-hadir').textContent = summary.Hadir;
+            document.getElementById('summary-terlambat').textContent = summary.Terlambat;
+            document.getElementById('summary-ijin').textContent = summary.Ijin;
+            document.getElementById('summary-sakit').textContent = summary.Sakit;
+        }
+
+
+        function renderAttendanceReport() {
+            const tableBody = document.getElementById('attendance-report-table');
+            const dateFilter = document.getElementById('laporan-tanggal-filter').value;
+            const peranFilter = document.getElementById('laporan-peran-filter').value;
+            const kelasFilter = document.getElementById('laporan-kelas-filter').value;
+            const statusFilter = document.getElementById('laporan-status-filter').value;
+            
+            tableBody.innerHTML = '';
+            
+            let dailyData = db.absensi;
+            if (dateFilter) {
+                dailyData = dailyData.filter(a => a.tanggal.startsWith(dateFilter));
+            }
+            renderAttendanceSummary(dailyData);
+            
+            let filteredAbsensi = dailyData;
+            if (peranFilter !== 'semua') {
+                filteredAbsensi = filteredAbsensi.filter(a => a.role === peranFilter);
+            }
+            if (kelasFilter !== 'semua' && peranFilter !== 'guru') {
+                filteredAbsensi = filteredAbsensi.filter(a => a.role === 'siswa' && a.kelas === kelasFilter);
+            }
+            if (statusFilter !== 'semua') {
+                filteredAbsensi = filteredAbsensi.filter(a => a.status === statusFilter);
+            }
+
+            if (filteredAbsensi.length === 0) {
+                 tableBody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-500">Tidak ada data absensi untuk filter ini.</td></tr>`;
+                 return;
+            }
+            
+            const statusColors = {
+                Hadir: 'bg-green-100 text-green-800',
+                Terlambat: 'bg-yellow-100 text-yellow-800',
+                Ijin: 'bg-blue-100 text-blue-800',
+                Sakit: 'bg-red-100 text-red-800'
+            };
+
+            filteredAbsensi.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal)).forEach(absen => {
+                const keterangan = absen.role === 'siswa' ? absen.kelas : 'Guru';
+                const mapel = absen.mapel || '-';
+                const waktu = new Date(absen.tanggal).toLocaleTimeString('id-ID');
+                const statusClass = statusColors[absen.status] || 'bg-gray-100 text-gray-800';
+                // Tombol foto dihapus
+
+                tableBody.innerHTML += `
+                    <tr class="border-b border-gray-200 hover:bg-pink-50">
+                        <td class="px-6 py-4 font-medium">${absen.nama}</td>
+                        <td class="px-6 py-4">${keterangan}</td>
+                        <td class="px-6 py-4">${mapel}</td>
+                        <td class="px-6 py-4">${waktu}</td>
+                        <td class="px-6 py-4"><span class="${statusClass} text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">${absen.status}</span></td>
+                    </tr>
+                `;
+            });
+        }
+        
+        function generateQRCode() {
+            const container = document.getElementById('qrcode-container');
+            container.innerHTML = ''; 
+            const qrCodeData = `ABSENSI_ONLINE_SMAN1DRAMAGA_${today}`; 
+            new QRCode(container, { text: qrCodeData, width: 180, height: 180, colorDark : "#000000", colorLight : "#ffffff", correctLevel : QRCode.CorrectLevel.H });
+            container.firstChild.id = 'qrcode';
+            container.firstChild.title = 'Klik untuk detail sesi absensi hari ini';
+            
+            const btn = document.getElementById('generate-qr-btn');
+            btn.textContent = "QR Code Telah Dibuat";
+            btn.disabled = true;
+
+            container.firstChild.addEventListener('click', () => {
+                alert(`Sesi absensi untuk tanggal ${today} aktif. Siswa dapat melakukan absensi melalui dashboard mereka.`);
+            });
+        }
+
+        // --- SISWA DASHBOARD ---
+        async function initSiswaDashboard() {
+            showPage('siswaDashboard');
+            document.getElementById('welcome-siswa').innerHTML = `Halo, <span class="accent-gradient-text">${currentUser.nama}</span>`;
+            document.getElementById('current-date').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            await loadAttendanceData();
+            checkSiswaAttendance();
+            renderSiswaHistory();
+        }
+        
+        function checkSiswaAttendance() {
+            const hasAttendedToday = db.absensi.some(absen => absen.user_id === currentUser.id && absen.tanggal.startsWith(today));
+            if (hasAttendedToday) {
+                document.getElementById('absen-card').classList.add('hide');
+                document.getElementById('absen-success').classList.remove('hide');
+            } else {
+                 document.getElementById('absen-card').classList.remove('hide');
+                document.getElementById('absen-success').classList.add('hide');
+            }
+        }
+
+        async function recordAttendance(selectedStatus) {
+            const now = new Date();
+            let finalStatus = selectedStatus;
+
+            if (selectedStatus === 'Hadir') {
+                const isLate = now.getHours() > 7 || (now.getHours() === 7 && now.getMinutes() > 30);
+                finalStatus = isLate ? 'Terlambat' : 'Hadir';
+            }
+
+            // Modifikasi: Langsung simpan, tidak perlu modal foto
+            const newAbsen = {
+                user_id: currentUser.id,
+                nama: currentUser.nama,
+                kelas: currentUser.kelas,
+                role: 'siswa',
+                tanggal: now.toISOString(),
+                status: finalStatus,
+                created_at: now.toISOString()
+                // foto_bukti dihapus
+            };
+            
+            const { error } = await supabaseClient.from('absensionline').insert(newAbsen);
+            
+            if (error) {
+                console.error("Error saving student attendance:", error);
+                alert("Gagal menyimpan absensi. Silakan coba lagi. Error: " + error.message);
+            } else {
+                // Sukses
+                await loadAttendanceData();
+                checkSiswaAttendance();
+                renderSiswaHistory(); 
+            }
+        }
+        
+        function renderSiswaHistory() {
+             const tableBody = document.getElementById('siswa-history-table');
+             tableBody.innerHTML = '';
+             const myAbsensi = db.absensi.filter(a => a.user_id === currentUser.id);
+
+             if(myAbsensi.length === 0) {
+                 tableBody.innerHTML = `<tr><td colspan="3" class="text-center py-4 text-gray-500">Anda belum pernah absen.</td></tr>`;
+                 return;
+             }
+             
+             const statusColors = {
+                Hadir: 'bg-green-100 text-green-800',
+                Terlambat: 'bg-yellow-100 text-yellow-800',
+                Ijin: 'bg-blue-100 text-blue-800',
+                Sakit: 'bg-red-100 text-red-800'
+            };
+
+             myAbsensi.sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal)).forEach(absen => {
+                const d = new Date(absen.tanggal);
+                const statusClass = statusColors[absen.status] || 'bg-gray-100 text-gray-800';
+                // Tombol foto dihapus
+                
+                tableBody.innerHTML += `
+                     <tr class="border-b border-gray-200 hover:bg-pink-50">
+                        <td class="px-6 py-4">${d.toLocaleDateString('id-ID')}</td>
+                        <td class="px-6 py-4">${d.toLocaleTimeString('id-ID')}</td>
+                        <td class="px-6 py-4"><span class="${statusClass} text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">${absen.status}</span></td>
+                    </tr>
+                `;
+             });
+        }
+        
+        // --- PHOTO MODAL LOGIC (Dihapus) ---
+
+        // --- INITIALIZATION ---
+        async function initializeApp() {
+             if (SUPABASE_URL === 'URL_SUPABASE_ANDA' || SUPABASE_ANON_KEY === 'ANON_KEY_SUPABASE_ANDA') {
+                alert("Koneksi Supabase belum diatur! Harap edit file index.html dan masukkan URL serta Anon Key Anda.");
+                return;
+            }
+
+            try {
+                supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            } catch (error) {
+                console.error("Gagal inisialisasi Supabase Client:", error);
+                alert("Gagal terhubung ke Supabase. Pastikan URL dan Key Anda benar.");
+                return;
+            }
+
+             const savedUser = sessionStorage.getItem('currentUser');
+             if (savedUser) {
+                 currentUser = JSON.parse(savedUser);
+                 if (currentUser.role === 'guru_admin') {
+                     await initGuruDashboard();
+                 } else if (currentUser.role === 'siswa') {
+                     await initSiswaDashboard();
+                 }
+             } else {
+                 showPage('roleSelection');
+             }
+        }
+
+        initializeApp();
+
+    </script>
+</body>
+</html>
